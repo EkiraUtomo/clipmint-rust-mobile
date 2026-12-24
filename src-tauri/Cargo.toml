@@ -1,6 +1,6 @@
 [package]
 name = "clipmint-mobile"
-version = "0.4.0"
+version = "0.5.0"
 description = "Clipmint Desktop ported to Android Mobile - Rust + Tauri v2"
 authors = ["Clipmint Mobile"]
 edition = "2021"
