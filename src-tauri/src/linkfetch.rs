@@ -252,6 +252,50 @@ pub async fn fetch_link(
             .map(sanitize_filename)
             .unwrap_or_else(|| "clipmint-video.mp4".to_string());
         (trimmed.clone(), name)
+    } else if let Some(vid) = crate::youtube::extract_video_id(&trimmed) {
+        emit_progress(app, "Extracting YouTube video…", Some(0.05));
+        let custom = resolver_url
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        match crate::youtube::resolve_youtube(&vid, &quality).await {
+            Ok(v) => {
+                let name = sanitize_filename(&format!("{}.{}", v.title, v.ext));
+                (v.url, name)
+            }
+            Err(yt_err) => {
+                if let Some(ep) = custom {
+                    emit_progress(app, "Trying Resolver URL fallback…", Some(0.08));
+                    match resolve_via_cobalt(&client, &ep, &trimmed, &quality).await {
+                        Ok((u, fname)) => {
+                            let n = fname
+                                .as_deref()
+                                .map(sanitize_filename)
+                                .unwrap_or_else(|| "clipmint-video.mp4".to_string());
+                            (u, n)
+                        }
+                        Err(cb_err) => {
+                            return FetchLinkResult {
+                                ok: false,
+                                title: None,
+                                file: None,
+                                filename: None,
+                                url: None,
+                                error: Some(format!("{yt_err} | Fallback: {cb_err}")),
+                            }
+                        }
+                    }
+                } else {
+                    return FetchLinkResult {
+                        ok: false,
+                        title: None,
+                        file: None,
+                        filename: None,
+                        url: None,
+                        error: Some(yt_err),
+                    };
+                }
+            }
+        }
     } else {
         emit_progress(app, "Resolving video link…", Some(0.05));
         let custom = resolver_url

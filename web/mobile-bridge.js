@@ -102,16 +102,46 @@
     // Safe-area CSS & tombol kecil mobile (Downloads / Resolver URL)
     const style = document.createElement('style');
     style.textContent = `
+      /* Android edge-to-edge status bar clearance */
+      header {
+        padding-top: max(env(safe-area-inset-top, 0px), 36px) !important;
+      }
+      header .wrap {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        padding-top: 8px !important;
+        padding-bottom: 10px !important;
+      }
+      #mainNav.mainnav {
+        order: 3;
+        width: 100%;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px !important;
+        padding: 4px 0 2px !important;
+      }
+      #mainNav.mainnav::-webkit-scrollbar { display: none; }
+      #mainNav.mainnav button {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        padding: 7px 12px !important;
+        font-size: 13px !important;
+      }
       body {
-        padding-top: env(safe-area-inset-top, 0px);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
       }
       #cmMobTools {
         display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;
       }
       #cmMobTools button {
-        font-size: 12px; padding: 6px 10px; border-radius: 999px;
-        border: 1px solid #d4d4ce; background: #fff; color: #222; cursor: pointer;
+        font-size: 12px; padding: 7px 13px; border-radius: 999px;
+        border: 1px solid var(--line, #2a332d);
+        background: var(--card, #171c19);
+        color: var(--ink, #e5e9e6);
+        cursor: pointer;
       }
       #cmDlModal {
         position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,.45);

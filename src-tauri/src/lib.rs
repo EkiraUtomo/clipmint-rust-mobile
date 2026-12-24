@@ -1,5 +1,6 @@
 mod linkfetch;
 mod server;
+mod youtube;
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
