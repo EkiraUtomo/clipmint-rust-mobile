@@ -24,13 +24,19 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Setup Android SDK & NDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android NDK 27 & build-tools
+      - name: Setup Android SDK & NDK 27
         run: |
-          sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f | head -n 1)"
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+          echo "NDK_HOME=$SDK_DIR/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
       - name: Setup Rust with Android ARM64 target
         uses: dtolnay/rust-toolchain@stable
@@ -44,7 +50,7 @@ jobs:
 
       - name: Fetch heavy WASM & Whisper model packs from upstream Clipmint
         run: |
-          if [ ! -d "web/packs" ] || [ ! -d "web/ort" ] || [ ! -d "web/face" ]; then
+          if [ ! -d "web/packs" ] || [ ! -d "web/ort" ] || [ ! -d "web/face" ] || [ ! -f "web/vendor/transformers.min.js" ]; then
             git clone --depth 1 https://github.com/bennettc1213/clipmint-app.git /tmp/clipmint-upstream
             cp -rn /tmp/clipmint-upstream/web/face web/ 2>/dev/null || true
             cp -rn /tmp/clipmint-upstream/web/ort web/ 2>/dev/null || true
