@@ -262,7 +262,7 @@ pub fn run() {
                         let st = app_handle.state::<AppState>();
                         if let Ok(mut guard) = st.server_port.lock() {
                             *guard = port;
-                        }
+                        };
                     }
                     Err(err) => {
                         eprintln!("Clipmint local server error: {err}");

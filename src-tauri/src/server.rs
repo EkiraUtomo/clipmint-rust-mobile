@@ -44,7 +44,7 @@ fn parse_range(header_val: &str, total: u64) -> Option<(u64, u64)> {
     let end: u64 = if end_s.is_empty() {
         total.saturating_sub(1)
     } else {
-        end_s.parse().ok()?.min(total.saturating_sub(1))
+        end_s.parse::<u64>().ok()?.min(total.saturating_sub(1))
     };
     if start > end || start >= total {
         return None;
