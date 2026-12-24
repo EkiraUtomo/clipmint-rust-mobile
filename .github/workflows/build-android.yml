@@ -1,4 +1,4 @@
-name: Build Android APK (Tauri v2 + Rust)
+name: Build Android APK (Tauri v2 + Rust + yt-dlp)
 
 on:
   push:
@@ -68,6 +68,9 @@ jobs:
           if [ ! -d "src-tauri/gen/android" ]; then
             npx tauri android init --ci
           fi
+
+      - name: Patch Android project to bundle yt-dlp + Python + ffmpeg (youtubedl-android)
+        run: python3 android-patch/patch_android.py
 
       - name: Generate Android app icons from icon.png
         run: npx tauri icon src-tauri/icons/icon.png || true

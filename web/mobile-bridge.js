@@ -1,8 +1,12 @@
 // Bridge lengkap untuk memporting fitur desktop Clipmint (window.clipmintDesktop)
-// ke backend Rust + Tauri v2 di Android.
+// ke Android: embedded yt-dlp + ffmpeg (youtubedl-android) untuk YouTube/Twitch/1800+ situs
+// + backend Rust Tauri v2 (Range media server, AI HTTP proxy, exports, update check).
 (function () {
   const isTauri = () =>
     Boolean(window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke);
+
+  const hasYtDlp = () =>
+    Boolean(window.ClipmintYtDlp && typeof window.ClipmintYtDlp.isAvailable === 'function' && window.ClipmintYtDlp.isAvailable());
 
   const invoke = (cmd, args = {}) => {
     if (!isTauri()) {
@@ -11,20 +15,32 @@
     return window.__TAURI_INTERNALS__.invoke(cmd, args);
   };
 
-  // Subscribe ke Tauri event (cm:linkProgress) jika tersedia di global Tauri.
-  const listen = (eventName, cb) => {
-    try {
-      const ev = window.__TAURI__ && window.__TAURI__.event;
-      if (ev && typeof ev.listen === 'function') {
-        let unlisten = null;
-        ev.listen(eventName, (event) => cb(event.payload)).then((fn) => {
-          unlisten = fn;
-        });
-        return () => { if (unlisten) unlisten(); };
-      }
-    } catch (_) {}
-    return () => {};
+  // Daftar listener progress untuk yt-dlp maupun Rust fallback
+  const progressListeners = new Set();
+  const emitProgress = (payload) => {
+    progressListeners.forEach((cb) => {
+      try { cb(payload); } catch (_) {}
+    });
   };
+
+  // Callback global yang dipanggil dari Kotlin MainActivity (youtubedl-android)
+  let pendingResolve = null;
+  window.__cmYtDlpProgress = (msg, p) => emitProgress({ msg, p });
+  window.__cmYtDlpDone = (ok, title, filename, error) => {
+    if (pendingResolve) {
+      const r = pendingResolve;
+      pendingResolve = null;
+      r({ ok, title, filename, error });
+    }
+  };
+
+  // Subscribe ke Tauri event (cm:linkProgress) untuk download langsung via Rust
+  try {
+    const ev = window.__TAURI__ && window.__TAURI__.event;
+    if (ev && typeof ev.listen === 'function') {
+      ev.listen('cm:linkProgress', (event) => emitProgress(event.payload));
+    }
+  } catch (_) {}
 
   const RESOLVER_KEY = 'clipmint-mobile-resolver-url';
   const getResolverUrl = () => {
@@ -37,7 +53,7 @@
     } catch (_) {}
   };
 
-  // Masukkan file hasil download Rust ke <input id="file"> (ekuivalen DOM.setFileInputFiles di Electron)
+  // Masukkan file hasil download ke <input id="file"> (ekuivalen DOM.setFileInputFiles di Electron)
   async function loadDownloadedUrlIntoPage(localUrl, filename) {
     const res = await fetch(localUrl);
     if (!res.ok) throw new Error(`Gagal memuat file lokal (HTTP ${res.status})`);
@@ -53,9 +69,9 @@
     }
   }
 
-  // API native Rust untuk dipakai langsung dari app.js atau DevTools
   window.ClipmintRust = {
     isAvailable: isTauri,
+    hasYtDlp,
     appInfo: () => invoke('app_info'),
     aiFetch: (url, options = {}) =>
       invoke('ai_http_request', {
@@ -75,15 +91,39 @@
     setResolverUrl,
   };
 
-  // Port kontrak desktop/preload.js → langsung mengaktifkan UI "Paste a link" di web/app.js!
   if (isTauri()) {
     window.clipmintDesktop = {
       links: true,
       fetchLink: async (url, quality) => {
+        const cleanUrl = String(url || '').trim();
+        const q = String(quality || '1080');
+        const info = await invoke('app_info').catch(() => null);
+        const downloadsDir = info && info.downloads_dir ? info.downloads_dir : '';
+        const port = info && info.local_server_port ? info.local_server_port : 0;
+
+        // Utama: pakai embedded yt-dlp + ffmpeg (youtubedl-android) untuk semua situs (YouTube, Twitch, dll.)
+        if (hasYtDlp()) {
+          try {
+            const res = await new Promise((resolve) => {
+              pendingResolve = resolve;
+              window.ClipmintYtDlp.fetchLink(cleanUrl, q, downloadsDir);
+            });
+            if (res && res.ok && res.filename) {
+              const localUrl = `http://127.0.0.1:${port}/downloads/${encodeURIComponent(res.filename)}`;
+              await loadDownloadedUrlIntoPage(localUrl, res.filename);
+              return { ok: true, title: res.title || res.filename, file: res.filename };
+            }
+            return { ok: false, error: (res && res.error) || 'yt-dlp download failed.' };
+          } catch (err) {
+            return { ok: false, error: String((err && err.message) || err) };
+          }
+        }
+
+        // Fallback: downloader Rust (direct MP4 atau Cobalt Resolver URL)
         try {
           const r = await invoke('fetch_link', {
-            url: String(url),
-            quality: String(quality || '1080'),
+            url: cleanUrl,
+            quality: q,
             resolverUrl: getResolverUrl() || null,
           });
           if (r && r.ok && r.url) {
@@ -94,12 +134,19 @@
           return { ok: false, error: String((err && err.message) || err) };
         }
       },
-      cancelLink: () => invoke('cancel_link'),
+      cancelLink: () => {
+        if (hasYtDlp()) {
+          try { window.ClipmintYtDlp.cancelLink(); } catch (_) {}
+        }
+        return invoke('cancel_link').catch(() => true);
+      },
       openDownloads: () => showDownloadsModal(),
-      onLinkProgress: (cb) => listen('cm:linkProgress', cb),
+      onLinkProgress: (cb) => {
+        progressListeners.add(cb);
+        return () => progressListeners.delete(cb);
+      },
     };
 
-    // Safe-area CSS & tombol kecil mobile (Downloads / Resolver URL)
     const style = document.createElement('style');
     style.textContent = `
       /* Android edge-to-edge status bar clearance */
@@ -134,7 +181,7 @@
         padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
       }
       #cmMobTools {
-        display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;
+        display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center;
       }
       #cmMobTools button {
         font-size: 12px; padding: 7px 13px; border-radius: 999px;
@@ -143,18 +190,23 @@
         color: var(--ink, #e5e9e6);
         cursor: pointer;
       }
+      #cmYtBadge {
+        font-size: 11px; color: var(--mint, #3ddc97); padding: 4px 8px;
+      }
       #cmDlModal {
-        position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,.45);
+        position: fixed; inset: 0; z-index: 99999; background: rgba(0,0,0,.6);
         display: flex; align-items: center; justify-content: center; padding: 16px;
       }
       #cmDlModal .cmDlCard {
-        background: #fff; color: #111; border-radius: 16px; padding: 16px;
+        background: var(--card, #171c19); color: var(--ink, #e5e9e6);
+        border: 1px solid var(--line, #2a332d);
+        border-radius: 16px; padding: 16px;
         width: min(420px, 100%); max-height: 75vh; overflow: auto;
-        box-shadow: 0 18px 48px rgba(0,0,0,.25); font-family: system-ui, sans-serif;
+        box-shadow: 0 18px 48px rgba(0,0,0,.45); font-family: system-ui, sans-serif;
       }
       #cmDlModal .cmDlItem {
         display: flex; align-items: center; justify-content: space-between;
-        gap: 8px; padding: 10px 0; border-bottom: 1px solid #ecece7;
+        gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line, #2a332d);
       }
     `;
     document.head.appendChild(style);
@@ -174,11 +226,11 @@
       card.className = 'cmDlCard';
       card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <strong>Cached Downloads (3 days)</strong>
-        <button id="cmDlClose" style="border:0;background:none;font-size:18px;cursor:pointer;">✕</button>
+        <button id="cmDlClose" style="border:0;background:none;color:var(--ink,#e5e9e6);font-size:18px;cursor:pointer;">✕</button>
       </div>`;
       if (!items.length) {
         const p = document.createElement('p');
-        p.style.cssText = 'color:#666;font-size:13px;margin:12px 0;';
+        p.style.cssText = 'color:var(--soft,#99a39c);font-size:13px;margin:12px 0;';
         p.textContent = 'No downloaded videos cached yet.';
         card.appendChild(p);
       } else {
@@ -188,18 +240,18 @@
           const meta = document.createElement('div');
           meta.style.cssText = 'min-width:0;flex:1;';
           meta.innerHTML = `<div style="font-size:13px;font-weight:600;word-break:break-all;"></div>
-            <div style="font-size:11px;color:#666;">${fmtSize(it.size_bytes)}</div>`;
+            <div style="font-size:11px;color:var(--soft,#99a39c);">${fmtSize(it.size_bytes)}</div>`;
           meta.firstChild.textContent = it.filename;
           const loadBtn = document.createElement('button');
           loadBtn.textContent = 'Load';
-          loadBtn.style.cssText = 'padding:5px 10px;border-radius:8px;border:0;background:#10231b;color:#fff;font-size:12px;';
+          loadBtn.style.cssText = 'padding:5px 10px;border-radius:8px;border:0;background:var(--mint,#3ddc97);color:#03140b;font-weight:600;font-size:12px;';
           loadBtn.onclick = async () => {
             wrap.remove();
             try { await loadDownloadedUrlIntoPage(it.url, it.filename); } catch (e) { alert(String(e)); }
           };
           const delBtn = document.createElement('button');
           delBtn.textContent = '✕';
-          delBtn.style.cssText = 'padding:5px 8px;border-radius:8px;border:1px solid #ddd;background:#fff;color:#b00;font-size:12px;';
+          delBtn.style.cssText = 'padding:5px 8px;border-radius:8px;border:1px solid var(--line,#2a332d);background:transparent;color:#e5484d;font-size:12px;';
           delBtn.onclick = async () => {
             await invoke('delete_download', { filename: it.filename });
             showDownloadsModal();
@@ -214,7 +266,6 @@
       document.getElementById('cmDlClose').onclick = () => wrap.remove();
     }
 
-    // Tambahkan tombol Downloads & Resolver URL tepat di bawah #linkRow setelah DOM siap
     document.addEventListener('DOMContentLoaded', () => {
       const linkRow = document.getElementById('linkRow');
       if (linkRow && !document.getElementById('cmMobTools')) {
@@ -224,23 +275,31 @@
         dlBtn.type = 'button';
         dlBtn.textContent = 'Downloads';
         dlBtn.onclick = () => showDownloadsModal();
+        bar.appendChild(dlBtn);
 
-        const resBtn = document.createElement('button');
-        resBtn.type = 'button';
-        resBtn.textContent = 'Resolver URL';
-        resBtn.onclick = () => {
-          const cur = getResolverUrl();
-          const next = prompt(
-            'Optional Cobalt API endpoint for YouTube/Twitch links (leave empty for direct .mp4/.mov/.webm links):',
-            cur
-          );
-          if (next !== null) setResolverUrl(next);
-        };
-        bar.append(dlBtn, resBtn);
+        if (hasYtDlp()) {
+          const badge = document.createElement('span');
+          badge.id = 'cmYtBadge';
+          badge.textContent = '✓ yt-dlp + ffmpeg built-in';
+          bar.appendChild(badge);
+        } else {
+          const resBtn = document.createElement('button');
+          resBtn.type = 'button';
+          resBtn.textContent = 'Resolver URL';
+          resBtn.onclick = () => {
+            const cur = getResolverUrl();
+            const next = prompt(
+              'Optional Cobalt API endpoint for YouTube/Twitch links:',
+              cur
+            );
+            if (next !== null) setResolverUrl(next);
+          };
+          bar.appendChild(resBtn);
+        }
+
         linkRow.insertAdjacentElement('afterend', bar);
       }
 
-      // Desktop port: update check banner against GitHub Releases
       setTimeout(async () => {
         try {
           const info = await invoke('check_update');
