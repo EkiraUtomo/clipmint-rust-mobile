@@ -1,0 +1,14 @@
+{
+  "name": "clipmint-rust-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Clipmint rebuilt as an Android mobile app powered by Rust + Tauri v2",
+  "scripts": {
+    "tauri": "tauri",
+    "android:init": "tauri android init --ci",
+    "android:build": "tauri android build --debug --apk --target aarch64"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0"
+  }
+}

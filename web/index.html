@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipmint</title>
+<meta name="claude:search" content="Clipmint is an AI video clipping studio that turns a long video into short vertical clips. You drop in a video, it transcribes it in the browser, finds the strongest moments with a virality score, reframes to 9:16 with face tracking and adds animated captions, zooms and sound effects. It resembles OpusClip-style long-to-short repurposing tools, with a clean studio editor and MP4 export.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Inter:wght@400;500;600&family=Figtree:wght@700&display=swap">
+<style>
+@font-face{font-family:"Luckiest Guy";font-weight:400;font-display:block;src:url(fonts/luckiest-guy-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Anton";font-weight:400;font-display:block;src:url(fonts/anton-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Bangers";font-weight:400;font-display:block;src:url(fonts/bangers-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Archivo Black";font-weight:400;font-display:block;src:url(fonts/archivo-black-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:800;font-display:block;src:url(fonts/montserrat-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:900;font-display:block;src:url(fonts/montserrat-latin-900-normal.woff2) format("woff2")}
+@font-face{font-family:"Poppins";font-weight:700;font-display:block;src:url(fonts/poppins-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Poppins";font-weight:800;font-display:block;src:url(fonts/poppins-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Bebas Neue";font-weight:400;font-display:block;src:url(fonts/bebas-neue-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Permanent Marker";font-weight:400;font-display:block;src:url(fonts/permanent-marker-latin-400-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f3,#0c0e0d);--card:light-dark(#ffffff,#141716);--ink:light-dark(#0e100f,#eef1ee);--soft:light-dark(#6a706c,#8d958f);--line:light-dark(#e3e4df,#232826);--mint:#12b76a;--mintS:light-dark(#0b8a4f,#45d08f);--stage:#0e100f;--r:14px;--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;letter-spacing:-.005em}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0;letter-spacing:-.03em;font-weight:500}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 18px;font-weight:500;background:var(--card);color:var(--ink);transition:background .25s var(--ease),border-color .25s,transform .35s var(--ease),box-shadow .3s}
+button:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+button:active{transform:scale(.97)}
+button.go{position:relative;overflow:hidden;background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;isolation:isolate}
+button.go::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--mint);transform:translateY(101%);transition:transform .45s var(--ease)}
+button.go:hover:not(:disabled){color:#03140b}button.go:hover:not(:disabled)::before{transform:none}
+button.go::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:left .7s var(--ease)}
+button.go:hover::after{left:130%}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+input,select,textarea{font-size:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;width:100%;transition:border-color .2s,box-shadow .2s}
+input:hover,select:hover{border-color:color-mix(in srgb,var(--ink) 25%,transparent)}
+input:focus,select:focus{border-color:var(--mint);box-shadow:0 0 0 4px color-mix(in srgb,var(--mint) 18%,transparent);outline:none}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23888' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:34px}
+input[type=color]{padding:4px;height:44px;cursor:pointer}
+input[type=range]{appearance:none;background:none;border:0;padding:0;min-height:30px;box-shadow:none}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--line);border-radius:3px}
+input[type=range]::-moz-range-track{height:3px;background:var(--line);border-radius:3px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ink);margin-top:-6.5px;transition:transform .2s var(--ease);border:3px solid var(--card);box-shadow:0 0 0 1px var(--ink)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--ink);border:3px solid var(--card)}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.25)}
+label{font-size:13px;font-weight:500;color:var(--soft);display:grid;gap:6px}
+.chk{display:flex;gap:12px;align-items:center;font-size:14.5px;color:var(--ink);cursor:pointer;min-height:36px}
+.chk input{appearance:none;width:34px;min-width:34px;height:20px;min-height:20px;padding:0;border-radius:20px;background:var(--line);border:0;position:relative;cursor:pointer;transition:background .25s}
+.chk input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .3s var(--ease)}
+.chk input:checked{background:var(--mint)}.chk input:checked::after{transform:translateX(14px)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+[hidden]{display:none!important}
+.spot{position:relative;--mx:50%;--my:50%}
+.spot::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(420px circle at var(--mx) var(--my),color-mix(in srgb,var(--mint) 9%,transparent),transparent 45%);z-index:1}
+.spot::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .35s;padding:1px;background:radial-gradient(260px circle at var(--mx) var(--my),var(--mint),transparent 55%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;z-index:2}
+.spot:hover::before,.spot:hover::after{opacity:1}
+.cur-dot,.cur-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:300;border-radius:50%;transform:translate(-50%,-50%)}
+.cur-dot{width:6px;height:6px;background:var(--ink)}
+.cur-ring{width:34px;height:34px;border:1px solid color-mix(in srgb,var(--ink) 45%,transparent);transition:width .35s var(--ease),height .35s var(--ease),background .35s,border-color .35s}
+.cur-ring.on{width:58px;height:58px;background:color-mix(in srgb,var(--mint) 14%,transparent);border-color:var(--mint)}
+.cur-ring.press{width:26px;height:26px}
+@media (pointer:coarse){.cur-dot,.cur-ring{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cur-dot,.cur-ring{display:none}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 80%,transparent);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:14px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font:600 18px "Inter Tight",sans-serif;letter-spacing:-.03em}
+.logo i{width:22px;height:22px;border-radius:6px;background:var(--ink);display:grid;place-items:center;transition:transform .6s var(--ease)}
+.logo:hover i{transform:rotate(90deg)}
+.logo i::after{content:"";width:8px;height:8px;border-radius:2px;background:var(--mint)}
+header nav{margin-left:auto;display:flex;gap:10px;align-items:center}
+header nav.mainnav{margin-left:28px;gap:2px;position:relative;overflow-x:auto;scrollbar-width:none;flex:0 1 auto}
+.mainnav::-webkit-scrollbar{display:none}
+.mainnav button{border:0;background:none;min-height:36px;padding:0 12px;font-size:14px;color:var(--soft);border-radius:999px;white-space:nowrap;position:relative;z-index:1;transition:color .3s}
+.mainnav button:hover:not(:disabled){color:var(--ink)}
+.mainnav button.on{color:var(--ink);font-weight:600}
+.mainnav button:disabled{opacity:.35;cursor:not-allowed}
+.mainnav .nind{position:absolute;top:50%;height:36px;transform:translateY(-50%);border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);transition:left .45s var(--ease),width .45s var(--ease);pointer-events:none}
+@media(max-width:1100px){header .wrap{height:auto;padding-block:8px;flex-wrap:wrap}header nav.mainnav{order:3;margin-left:0;width:100%}}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);border:0;background:none;min-height:36px;padding:0 6px}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 0 var(--mint);animation:ping 2.4s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--mint) 60%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
+</style>
+<header><div class="wrap">
+  <div class="logo"><i></i>clipmint</div>
+  <nav class="mainnav" id="mainNav" aria-label="Sections">
+    <button data-go="create" class="on">Create</button>
+    <button data-go="clips">Clips</button>
+    <button data-go="transcript">Transcript</button>
+    <button data-go="editor">Editor</button>
+    <button data-go="brand">Brand kit</button>
+    <button data-go="coach">AI coach</button>
+    <button data-go="export">Export all</button>
+    <button data-go="keys">Shortcuts</button>
+    <span class="nind"></span>
+  </nav>
+  <nav><button class="status" id="aiBadge" type="button">Checking AI…</button><button id="newBtn" hidden>New video</button></nav>
+</div></header>
+
+<style>
+#home .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;padding-block:72px 80px;align-items:center}
+#home h1{font-size:clamp(40px,5.4vw,68px);font-weight:300;letter-spacing:-.045em;line-height:1}
+#home h1 b{font-weight:500}
+#home h1 .w{display:inline-block;opacity:0;transform:translateY(.4em);filter:blur(6px);animation:rise .9s var(--ease) forwards}
+@keyframes rise{to{opacity:1;transform:none;filter:none}}
+#home p.lead{color:var(--soft);font-size:17px;max-width:40ch;margin:22px 0 0}
+.flow{display:flex;align-items:center;gap:0;margin-top:34px;font-size:13px;color:var(--soft);flex-wrap:wrap;row-gap:10px}
+.flow span{display:flex;align-items:center}
+.flow span+span::before{content:"";width:22px;height:1px;background:var(--line);margin:0 10px}
+.drop{border-radius:22px;background:var(--card);padding:10px;display:grid;gap:10px;box-shadow:0 1px 0 var(--line),0 30px 60px -30px #0003;position:relative}
+.beam{position:absolute;inset:0;border-radius:inherit;padding:1px;background:conic-gradient(from var(--a),transparent 0 70%,var(--mint) 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:beam 5s linear infinite;pointer-events:none}
+@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes beam{to{--a:360deg}}
+.zone{border-radius:14px;background:var(--stage);color:#e8ece9;min-height:230px;display:grid;place-items:center;text-align:center;padding:24px;cursor:pointer;position:relative;overflow:hidden;transition:transform .5s var(--ease)}
+.zone::before{content:"";position:absolute;inset:0;background:radial-gradient(500px circle at var(--mx,50%) var(--my,40%),#12b76a22,transparent 50%);transition:opacity .3s}
+.drop.over .zone{transform:scale(.985)}
+.zone .ic{width:52px;height:52px;border-radius:50%;border:1px solid #ffffff2a;display:grid;place-items:center;margin:0 auto 14px;transition:transform .5s var(--ease),background .3s}
+.zone:hover .ic{transform:translateY(-4px);background:#ffffff10}
+.zone b{font:500 20px "Inter Tight",sans-serif;letter-spacing:-.02em;display:block}.zone small{color:#8f9a93;font-size:13.5px}
+.zone video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.6}
+.zone .fname{position:relative;z-index:1;background:#0e100fcc;backdrop-filter:blur(8px);padding:9px 16px;border-radius:999px;font-size:14px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 8px 0}
+.opts .wide{grid-column:1/-1}
+.drop .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 8px 8px}
+.drop .row small{color:var(--soft);font-size:13px}
+.drop button.go{flex:1;min-height:52px;font-size:16px}
+.linkbtn{background:none;border:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line);padding:0 4px;min-height:32px;font-size:13px}
+.linkbtn:hover{text-decoration-color:var(--mint)}
+@media(max-width:900px){#home .wrap{grid-template-columns:1fr;padding-block:36px;gap:32px}.opts{grid-template-columns:1fr 1fr}}
+</style>
+<section id="home"><div class="wrap">
+  <div>
+    <h1 id="heroH"><span class="w">Long</span> <span class="w">video</span> <span class="w">in.</span><br><b><span class="w">Clips</span> <span class="w">that</span> <span class="w flipw"><span id="flipWord">hold attention</span>.</span></b></h1>
+    <p class="lead">Drop a podcast, interview or talk. Clipmint finds the strongest moments, scores them, reframes around the speaker and edits them with captions, zooms and sound.</p>
+    <div class="flow"><span>Transcribe</span><span>Pick moments</span><span>Score</span><span>Reframe</span><span>Edit</span><span>Export</span></div>
+  </div>
+  <form class="drop" id="drop">
+    <span class="beam"></span>
+    <div class="zone" id="zone" tabindex="0" role="button" aria-label="Choose a video">
+      <div id="zoneTxt"><div class="ic"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#e8ece9" stroke-width="1.5"><path d="M9 13V3M4.5 7.5 9 3l4.5 4.5M3 15h12"/></svg></div><b>Drop a video</b><small>or click to browse · MP4, MOV, WebM · never leaves your device</small></div>
+    </div>
+    <div class="linkrow" id="linkRow">
+      <div class="lr-in"><input id="linkUrl" type="url" inputmode="url" placeholder="…or paste a YouTube or Twitch link" aria-label="Video link" autocomplete="off" spellcheck="false">
+        <select id="linkQ" data-ui="native" aria-label="Quality"><option value="720">720p</option><option value="1080" selected>1080p</option><option value="best">Best</option></select>
+        <button type="button" id="linkGo">Get video</button></div>
+      <div class="lr-msg" id="linkMsg" hidden><i class="lr-bar"><u id="linkBar"></u></i><span id="linkTxt"></span><button type="button" class="linkbtn" id="linkCancel">Cancel</button></div>
+      <small class="lr-note" id="linkNote">Only use videos you own or have permission to clip.</small>
+    </div>
+    <input type="file" id="file" accept="video/*,audio/*" hidden>
+    <input type="file" id="srt" accept=".srt,.vtt,text/vtt" hidden>
+    <div class="opts">
+      <label>Clip length<select id="len"><option value="auto">Auto</option><option value="15-30">Under 30s</option><option value="30-60" selected>30–60s</option><option value="60-90">60–90s</option><option value="90-180">90s–3m</option></select></label>
+      <label>Clips<select id="count"><option value="auto">Auto</option><option>3</option><option>5</option><option>8</option><option>12</option></select></label>
+      <label>Format<select id="aspect"><option value="9:16">9:16 Vertical</option><option value="1:1">1:1 Square</option><option value="16:9">16:9 Wide</option></select></label>
+      <label>Caption style<select id="tpl"></select></label>
+      <label>Language<select id="lang"><option value="english">English</option><option value="spanish">Spanish</option><option value="french">French</option><option value="german">German</option><option value="portuguese">Portuguese</option><option value="italian">Italian</option><option value="japanese">Japanese</option><option value="korean">Korean</option><option value="chinese">Chinese</option><option value="hindi">Hindi</option></select></label>
+      <label>Transcription<select id="asrQ"><option value="fast">Fast</option><option value="accurate" selected>Accurate</option><option value="best">Best (slow)</option></select></label>
+      <label>Genre<select id="genre"><option value="auto">Auto</option><option>Podcast</option><option>Interview</option><option>Talking head</option><option>Educational</option><option>Sales / webinar</option><option>Vlog</option><option>Comedy</option><option>Gaming</option></select></label>
+      <label class="wide">Find specific moments (optional)<input id="prompt" placeholder="e.g. every time he talks about pricing"></label>
+    </div>
+    <div class="row"><button class="go mag arrow" id="goBtn" type="submit" disabled><span>Get clips</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button></div>
+    <div class="row"><small>Have captions already?</small><button type="button" class="linkbtn" id="srtBtn">Import .srt or .vtt</button><small id="srtName"></small></div>
+  </form>
+</div></section>
+
+<style>
+#work{padding-block:64px}
+#work .card{max-width:600px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:34px}
+#work h2{font-size:30px;font-weight:400}
+#work .sub{color:var(--soft);margin:8px 0 24px}
+#stages{position:relative}
+.stage{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;position:relative;color:var(--soft);transition:color .3s}
+.stage:not(:last-child)::after{content:"";position:absolute;left:10.5px;top:34px;bottom:-12px;width:1px;background:var(--line)}
+.stage .dot{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--card);position:relative;z-index:1;transition:all .4s var(--ease)}
+.stage.on{color:var(--ink)}.stage.on .dot{border-color:var(--mint);box-shadow:0 0 0 5px color-mix(in srgb,var(--mint) 15%,transparent)}
+.stage.on .dot::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--mint);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.55);opacity:.5}}
+.stage.ok{color:var(--ink)}.stage.ok .dot{background:var(--ink);border-color:var(--ink)}
+.stage.ok .dot::after{content:"";position:absolute;left:7px;top:4px;width:5px;height:9px;border:solid var(--bg);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.stage.err .dot{background:#e5484d;border-color:#e5484d}
+.stage em{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums}
+.bar{height:2px;background:var(--line);border-radius:2px;overflow:hidden;grid-column:2/-1}.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .4s var(--ease)}
+.errbox{margin-top:16px;padding:12px 14px;border-radius:12px;background:#e5484d18}
+</style>
+<style>
+#empty{padding-block:64px 80px}
+#empty .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+#empty h2{font-size:clamp(34px,4.4vw,54px);font-weight:300;letter-spacing:-.04em}
+#empty p.lead{color:var(--soft);font-size:17px;max-width:46ch;margin:16px 0 22px}
+#empty ul{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:10px}
+#empty li{display:flex;gap:12px;align-items:flex-start;font-size:15px}
+#empty li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;background:var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='8'%3E%3Cpath d='M1 4l3 3 5-6' stroke='%2303140b' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") center no-repeat}
+.eart{aspect-ratio:4/3;border-radius:22px;background:var(--stage);position:relative;overflow:hidden;box-shadow:0 30px 60px -30px #0005;display:grid;place-items:center}
+#emArt{width:100%;display:grid;place-items:center;position:relative}.eart svg{width:78%;height:auto}
+.eart .glow{position:absolute;inset:0;background:radial-gradient(400px circle at 30% 20%,#12b76a2e,transparent 60%)}
+@media(max-width:900px){#empty .wrap{grid-template-columns:1fr}}
+</style>
+<section id="empty" hidden><div class="wrap">
+  <div>
+    <h2 id="emTitle"></h2>
+    <p class="lead" id="emLead"></p>
+    <ul id="emList"></ul>
+    <button class="go mag arrow" id="emGo"><span>Upload a video to start</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+  </div>
+  <div class="eart"><span class="glow"></span><div id="emArt"></div></div>
+</div></section>
+
+<section id="work" hidden><div class="wrap"><div class="card">
+  <h2>Working on your video</h2>
+  <p class="sub" id="workSub">Everything runs in this tab — keep it open.</p>
+  <div id="stages"></div>
+  <div class="errbox" id="errBox" hidden></div>
+</div></div></section>
+
+<style>
+#results{padding-block:48px 80px}
+.rhead{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:28px}
+.rhead h2{font-size:clamp(30px,4vw,46px);font-weight:300;letter-spacing:-.04em}
+.rhead p{margin:8px 0 0;color:var(--soft)}
+.rhead .sort{margin-left:auto}
+.rhead select{width:auto;border-radius:999px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.clip{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .5s var(--ease),box-shadow .5s var(--ease);opacity:0;animation:rise .7s var(--ease) forwards}
+.clip:hover{transform:translateY(-4px);box-shadow:0 24px 50px -28px #0005}
+.clip .thumb{position:relative;background:#000;cursor:pointer;overflow:hidden}
+.clip canvas{width:100%;height:auto;display:block;transition:transform .8s var(--ease)}
+.clip:hover canvas{transform:scale(1.035)}
+.thumb .play{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity .35s;background:linear-gradient(transparent 50%,#0007)}
+.thumb .play span{width:54px;height:54px;border-radius:50%;background:#fffffff0;display:grid;place-items:center;transform:scale(.8);transition:transform .45s var(--ease)}
+.clip:hover .play{opacity:1}.clip:hover .play span{transform:none}
+.score{position:absolute;bottom:12px;left:12px;width:50px;height:50px;display:grid;place-items:center;z-index:2}
+.score svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.score b{font:600 15px "Inter Tight",sans-serif;color:#fff;font-variant-numeric:tabular-nums}
+.dur{position:absolute;bottom:12px;right:12px;background:#0e100fcc;backdrop-filter:blur(6px);color:#fff;font-size:12.5px;padding:3px 9px;border-radius:999px;font-variant-numeric:tabular-nums;z-index:2}
+.clip .meta{padding:16px 18px 18px;display:grid;gap:11px;flex:1;position:relative;z-index:3}
+.clip h3{font-size:17.5px;line-height:1.25;letter-spacing:-.02em}
+.trk{font-size:12.5px;color:var(--soft);margin-top:-5px}
+.subs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.subs div{font-size:11.5px;color:var(--soft)}.subs b{display:block;font:500 15px "Inter Tight",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.subs i{display:block;height:2px;border-radius:2px;background:var(--line);margin-top:5px;overflow:hidden}.subs i u{display:block;height:100%;background:var(--ink);transform-origin:left;animation:grow 1.2s var(--ease) both .3s}
+@keyframes grow{from{transform:scaleX(0)}}
+.why{font-size:13.5px;color:var(--soft);margin:0;line-height:1.5}
+.clip .acts{display:flex;gap:8px;margin-top:auto}.clip .acts button{flex:1;min-height:40px;font-size:14px}
+</style>
+<section id="results" hidden><div class="wrap">
+  <div class="rhead">
+    <div><h2 id="rTitle">Your clips</h2><p id="rSub"></p></div>
+    <div class="ract">
+      <button id="regenBtn" title="Same video, a new set of clips (uses the saved transcript)"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg>Regenerate clips</button>
+      <button id="resetBtn" title="Clear everything and pick a new video">Start over</button>
+      <button id="tOpen"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M3 8h10M3 12h6"/></svg>Transcript</button>
+      <button id="frOpen">Find &amp; replace</button>
+      <button class="go" id="batchGo">Export all</button>
+      <div class="sort"><select id="sortBy" aria-label="Sort clips"><option value="score">Sort by score</option><option value="time">Sort by timeline</option></select></div>
+    </div>
+  </div>
+  <div class="frp" id="frPanel" hidden>
+    <p class="note">Fix a word everywhere — names, brands, jargon. Applies to every clip's captions.</p>
+    <div class="frrow"><input id="frFind" placeholder="Find (e.g. clip mint)"><input id="frRep" placeholder="Replace with (e.g. Clipmint)"><button class="go" id="frGo">Replace all</button></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<style>
+#editor{position:fixed;inset:var(--hh,61px) 0 0 0;background:var(--bg);z-index:50;display:grid;grid-template-rows:auto minmax(0,1fr);animation:fadein .35s var(--ease)}
+@keyframes fadein{from{opacity:0}}
+.ebar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ebar h3{font-size:16px;flex:1;min-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.ebody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);min-height:0}
+.stage2{background:var(--stage);display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;padding:20px;gap:14px;background-image:radial-gradient(#ffffff0d 1px,transparent 1px);background-size:22px 22px}
+.canvasbox{position:relative;min-height:0}
+#pv{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:16px;background:#000;box-shadow:0 0 0 1px #ffffff14,0 30px 80px -20px #000;touch-action:none}
+.ctrl{display:flex;gap:12px;align-items:center;color:#cfd6d1;max-width:720px;width:100%;margin:0 auto}
+.ctrl button{background:#ffffff12;border-color:#ffffff1f;color:#fff;width:44px;padding:0}
+.ctrl button:hover{background:#ffffff22}
+.ctrl input[type=range]{flex:1}
+.ctrl input[type=range]::-webkit-slider-runnable-track{background:#ffffff26}
+.ctrl input[type=range]::-webkit-slider-thumb{background:#fff;border-color:var(--stage);box-shadow:0 0 0 1px #fff}
+.ctrl span{font-variant-numeric:tabular-nums;font-size:13px;color:#8f9a93;min-width:86px;text-align:right}
+.side{overflow:auto;padding:16px 20px 48px;display:grid;gap:16px;align-content:start;border-left:1px solid var(--line);background:var(--card)}
+.tabs{display:flex;position:relative;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;min-height:42px;background:none;border:0;border-radius:0;font-size:13.5px;color:var(--soft);padding:0 4px}
+.tabs button.on{color:var(--ink)}
+.tabs .ind{position:absolute;bottom:-1px;height:2px;background:var(--ink);transition:left .45s var(--ease),width .45s var(--ease)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tpls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tpls button{padding:0;border:1px solid var(--line);background:#0e100f;color:#cfd6d1;overflow:hidden;display:grid;font-size:12px;font-weight:500;border-radius:12px;min-height:0}
+.tpls button canvas{width:100%;height:auto;display:block;transition:transform .5s var(--ease)}
+.tpls button:hover canvas{transform:scale(1.06)}
+.tpls button span{padding:6px 0 7px}
+.tpls button.on{border-color:var(--mint);box-shadow:0 0 0 3px color-mix(in srgb,var(--mint) 25%,transparent)}
+.lines{display:grid;gap:6px}
+.lines div{display:grid;grid-template-columns:50px minmax(0,1fr);gap:8px;align-items:center}
+.lines small{color:var(--soft);font-variant-numeric:tabular-nums;font-size:12.5px;cursor:pointer}
+.lines small:hover{color:var(--mintS)}
+.lines input{min-height:38px;padding:6px 10px;font-size:15px}
+.lines>div.on small{color:var(--mintS)}
+.lines .fixall{grid-column:2;display:flex}
+.lines .fixall button{font-size:12.5px;min-height:30px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--mint) 16%,transparent);border:1px solid transparent}
+.capfix .lines{max-height:300px;overflow:auto;padding-right:4px}
+.linkrow{display:grid;gap:8px;margin:12px 0 4px}
+.lr-in{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+.lr-in input{min-height:42px;padding:8px 12px;font-size:14.5px}
+.lr-in select{min-height:42px;width:auto;padding:0 10px}
+.lr-in button{min-height:42px;white-space:nowrap}
+.lr-msg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13px}
+.lr-bar{grid-column:1/-1;height:5px;border-radius:5px;background:var(--line);overflow:hidden}
+.lr-bar u{display:block;height:100%;width:0;background:var(--mint);transition:width .3s}
+.lr-msg.err span{color:#d9503f}
+.lr-note{color:var(--soft);font-size:12px}
+.linkrow.off .lr-in{opacity:.55}
+@media (max-width:560px){.lr-in{grid-template-columns:1fr auto}.lr-in button{grid-column:1/-1}}
+.capfix{display:grid;gap:8px}
+.capfix .sec{margin:0}
+.capfix .note{margin:0;font-size:12.5px;color:var(--soft)}
+.ctrl .edtxt{min-height:32px;padding:4px 12px;font-size:13px;white-space:nowrap;width:auto}
+.post{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;white-space:pre-wrap}
+.note{font-size:13px;color:var(--soft);margin:0}
+.exp{display:grid;gap:8px}
+.exp .bar{grid-column:auto;height:3px}
+.fxlist{display:grid;gap:0;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px}
+.fxrow{font-size:14px;gap:10px;border-bottom:1px solid var(--line)}.fxrow:last-child{border:0}
+.fxrow small{color:var(--soft);font-variant-numeric:tabular-nums;min-width:34px}
+.applyall{width:100%;border-style:dashed}
+.sec{font:500 12px Inter,sans-serif;color:var(--soft);margin:6px 0 -4px}
+@media(max-width:900px){.ebody{grid-template-columns:1fr;grid-template-rows:58vh auto;overflow:auto}.side{border-left:0;overflow:visible}}
+</style>
+<section id="editor" hidden aria-label="Clip editor">
+  <div class="ebar">
+    <button id="eBack">← Clips</button>
+    <h3 id="eTitle"></h3>
+    <button id="keysOpen" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">?</button><button id="eCover">Cover image</button><button id="eSrt">Captions file</button>
+    <button class="go mag arrow" id="eExport"><span>Export</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2v9M4 7l4 4 4-4M3 14h10"/></svg></button>
+  </div>
+  <div class="ebody">
+    <div class="stage2">
+      <div class="canvasbox"><canvas id="pv"></canvas></div>
+      <div class="ctrl"><button id="ePlay" aria-label="Play">▶</button><input type="range" id="eSeek" min="0" max="1000" value="0" aria-label="Seek"><span id="eTime">0:00 / 0:00</span><button id="eEditTxt" class="edtxt" title="Edit the caption on screen (or double-click the video)">✎ Edit text</button></div>
+      <div class="tlwrap">
+        <div class="tlbar">
+          <button id="tlUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button><button id="tlRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
+          <span class="sep"></span>
+          <button id="tlSplit" title="Split at playhead (S)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1v14M3 4l2 2-2 2M13 4l-2 2 2 2"/></svg>Split</button>
+          <button id="tlDel" title="Delete selected (Del)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h10M6 4V2h4v2M4.5 4l.8 10h5.4l.8-10"/></svg>Delete</button>
+          <span class="sep"></span>
+          <div id="tlSegTools" class="segtools off"><span class="lbl">Speed</span><div id="tlSpeed" class="spd2"><button data-sp="0.5">0.5x</button><button data-sp="0.75">0.75x</button><button data-sp="1">1x</button><button data-sp="1.25">1.25x</button><button data-sp="1.5">1.5x</button><button data-sp="2">2x</button><button data-sp="3">3x</button></div><span class="lbl">Vol</span><input type="range" id="tlVol" min="0" max="200" value="100" data-ui="native" aria-label="Piece volume"></div>
+          <span class="grow"></span>
+          <span class="lbl">Zoom</span><input type="range" id="tlZoom" min="20" max="200" value="60" aria-label="Timeline zoom">
+        </div>
+        <div class="tl" id="tl"><div class="tlin" id="tlIn">
+          <div class="tlruler" id="tlRuler"></div>
+          <div class="tltrack vid" id="tlVid"></div>
+          <div class="tltrack cap" id="tlCap"></div>
+          <div class="tltrack ovl" id="tlOv"></div>
+          <div class="tltrack fx" id="tlFx"></div>
+          <div class="tlph" id="tlPh"></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="tabs" role="tablist"><button class="on" data-tab="cap">Captions</button><button data-tab="elem">Elements</button><button data-tab="look">Look</button><button data-tab="fx">Effects</button><button data-tab="frame">Frame</button><button data-tab="brand">Brand</button><button data-tab="trim">Trim</button><button data-tab="post">Score &amp; AI</button><span class="ind"></span></div>
+      <div data-pane="cap" class="pane">
+        <div style="display:grid;gap:14px">
+          <div class="capfix">
+            <p class="sec">Fix caption words</p>
+            <p class="note">Speech recognition gets names and slang wrong sometimes. Type the right words below, or double-click a caption on the video. Enter moves to the next line.</p>
+            <div class="lines" id="eLines"></div>
+          </div>
+          <div class="tpls" id="eTpls"></div>
+          <div class="g2" style="grid-template-columns:1fr 1fr 1fr">
+            <label>Text<input type="color" id="eFg" value="#ffffff"></label>
+            <label>Highlight<input type="color" id="eHi" value="#ffd600"></label>
+            <label>Keywords<input type="color" id="eHi2" value="#2bff88"></label>
+          </div>
+          <label class="chk"><input type="checkbox" id="eKw" checked>AI keyword highlights</label>
+          <label>Highlighted words<input id="eKwList" placeholder="comma separated"></label>
+          <label class="chk"><input type="checkbox" id="eEmo" checked>AI emojis</label>
+          <label class="chk"><input type="checkbox" id="eUpper" checked>Uppercase</label>
+          <label class="chk"><input type="checkbox" id="eFill" checked>Remove filler words</label>
+          <div class="g2"><label>Position<input type="range" id="ePos" min="40" max="90" value="70"></label><label>Size<input type="range" id="eSize" min="60" max="150" value="100"></label></div>
+          <div class="trow"><label>Caption language<select id="eLangT"><option value="original">Original</option><option>Spanish</option><option>French</option><option>German</option><option>Portuguese</option><option>Italian</option><option>Japanese</option><option>Korean</option><option>Chinese (Simplified)</option><option>Hindi</option><option>Arabic</option></select></label><button id="eTranslate">Translate</button></div>
+
+        </div>
+      </div>
+      <div data-pane="elem" class="pane" hidden>
+        <div style="display:grid;gap:14px">
+          <p class="note">Adds at the playhead. Drag elements on the preview to place them, and their blocks on the timeline to time them.</p>
+          <p class="sec">Text</p>
+          <div class="addgrid"><button data-add="title">Title</button><button data-add="text">Text</button><button data-add="label">Label pill</button><button data-add="marker">Highlighter</button><button data-add="lower">Lower third</button><button data-add="number">Number #1</button><button data-add="progressq">Part label</button></div>
+          <p class="sec">B-roll</p>
+          <div class="addgrid"><button data-add="broll" class="wide2">＋ Image or video cutaway</button></div>
+          <input type="file" id="eBrollFile" accept="image/*,video/*" hidden>
+          <p class="sec">Pointers</p>
+          <div class="addgrid"><button data-add="arrow">Arrow</button><button data-add="circle">Circle</button><button data-add="underline">Underline</button><button data-add="box">Box</button></div>
+          <p class="sec">Social</p>
+          <div class="addgrid"><button data-add="comment">Comment reply</button><button data-add="subscribe">Subscribe</button><button data-add="follow">Follow pill</button></div>
+          <p class="sec">Stickers</p>
+          <div class="addgrid emo"><button data-add="sticker" data-text="🔥">🔥</button><button data-add="sticker" data-text="😂">😂</button><button data-add="sticker" data-text="🤯">🤯</button><button data-add="sticker" data-text="💰">💰</button><button data-add="sticker" data-text="👀">👀</button><button data-add="sticker" data-text="✅">✅</button><button data-add="sticker" data-text="❌">❌</button><button data-add="sticker" data-text="🚀">🚀</button><button data-add="sticker" data-text="💯">💯</button><button data-add="sticker" data-text="⚠️">⚠️</button><button data-add="sticker" data-text="👇">👇</button><button data-add="sticker" data-text="🎯">🎯</button></div>
+          <p class="sec">On this clip</p>
+          <div id="eOvList" class="ovlist"></div>
+          <div id="eOvProps" class="ovprops" hidden></div>
+        </div>
+      </div>
+      <div data-pane="look" class="pane" hidden>
+        <div style="display:grid;gap:14px">
+          <div class="looks" id="eLooks"></div>
+          <div class="g2"><label>Brightness<input type="range" id="eBri" min="60" max="140" value="100"></label><label>Contrast<input type="range" id="eCon" min="60" max="150" value="100"></label></div>
+          <div class="g2"><label>Saturation<input type="range" id="eSat" min="0" max="200" value="100"></label><label>Vignette<input type="range" id="eVig" min="0" max="80" value="0"></label></div>
+          <label>Film grain<input type="range" id="eGrain" min="0" max="100" value="0"></label>
+          <label class="chk"><input type="checkbox" id="eBars">Cinematic bars</label>
+          <label>Transition at your cuts<select id="eTrans"><option value="zoom">Zoom punch</option><option value="flash">Flash</option><option value="whip">Whip</option><option value="glitch">Glitch</option><option value="dip">Dip to black</option><option value="none">None</option></select></label>
+          <button id="eLookReset">Reset look</button>
+        </div>
+      </div>
+      <div data-pane="fx" class="pane" hidden>
+        <div style="display:grid;gap:14px">
+          <label>Auto zoom<select id="eZoomStyle"><option value="smart">Smart — zoom cuts + punch-ins on key lines</option><option value="punch">Punch-ins on key lines only</option><option value="off">Off</option></select></label>
+          <label class="chk"><input type="checkbox" id="eCut" checked>Remove pauses (jump cuts)</label>
+          <p class="note" id="eCutNote"></p>
+          <label>Sound effects<select id="eSfx"><option value="subtle">Subtle — impacts, dings and pops at key moments</option><option value="punchy">Punchy — louder, plus swishes on zoom cuts</option><option value="off">Off</option></select></label>
+          <label class="chk"><input type="checkbox" id="eHook" checked>Hook title for the first 3 seconds</label>
+          <label>Hook title<input id="eHookTxt"></label>
+          <label class="chk"><input type="checkbox" id="eProg" checked>Progress bar</label>
+          <p class="sec">Audio</p>
+          <label class="chk"><input type="checkbox" id="eEnh" checked>Voice enhance — clearer, louder, even</label>
+          <label class="chk"><input type="checkbox" id="eMusic">Background music, auto-ducked under speech</label>
+          <div class="frow"><button id="eMusicBtn">Choose music file</button><small id="eMusicName" class="note"></small></div>
+          <input type="file" id="eMusicFile" accept="audio/*" hidden>
+          <label>Music volume<input type="range" id="eMusicVol" min="0" max="60" value="22"></label>
+          <p class="sec">Placed effects — switch off any you don't want</p>
+          <div id="eFxList" class="fxlist"></div>
+        </div>
+      </div>
+      <div data-pane="frame" class="pane" hidden>
+        <div style="display:grid;gap:14px">
+          <label>Format<select id="eAspect"><option value="9:16">9:16 Vertical</option><option value="1:1">1:1 Square</option><option value="16:9">16:9 Wide</option></select></label>
+          <label>Layout<select id="eLayout"><option value="auto">Auto</option><option value="fill">Fill — follow speaker</option><option value="split">Split — two speakers</option><option value="fit">Fit — blurred background</option></select></label>
+          <label>Speaker tracking<select id="eTrack"><option value="face">AI face tracking</option><option value="manual">Manual — drag the frame</option><option value="center">Center</option></select></label>
+          <p class="note" id="eTrackNote"></p>
+          <label>Base zoom<input type="range" id="eZoom" min="100" max="180" value="100"></label>
+        </div>
+      </div>
+      <div data-pane="brand" class="pane" hidden>
+        <div style="display:grid;gap:14px">
+          <label>Saved brands<select id="eBrand"><option value="">Choose a saved brand…</option></select></label>
+          <div class="frow"><input id="eBrandName" placeholder="Name this look, e.g. Client A"><button id="eBrandSave">Save brand</button></div>
+          <p class="sec">Logo watermark</p>
+          <div class="frow"><button id="eLogoBtn">Upload logo</button><button id="eLogoOff">Remove</button><small id="eLogoName" class="note"></small></div>
+          <input type="file" id="eLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+          <label>Logo position<select id="eLogoPos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
+          <div class="g2"><label>Logo size<input type="range" id="eLogoSize" min="6" max="30" value="14"></label><label>Opacity<input type="range" id="eLogoOp" min="20" max="100" value="90"></label></div>
+          <p class="sec">End card</p>
+          <label class="chk"><input type="checkbox" id="eCtaOn">Call-to-action for the last 2 seconds</label>
+          <label>CTA text<input id="eCta" placeholder="Follow for more"></label>
+          <p class="note">Brands are saved on this device — make as many as you need.</p>
+        </div>
+      </div>
+      <div data-pane="trim" class="pane" hidden>
+        <div style="display:grid;gap:14px">
+          <div class="g2"><label>Start (sec)<input type="number" id="eStart" step="0.1"></label><label>End (sec)<input type="number" id="eEnd" step="0.1"></label></div>
+          <div class="g2"><button id="eS1">Start −1s</button><button id="eS2">Start +1s</button><button id="eE1">End −1s</button><button id="eE2">End +1s</button></div>
+          <p class="note">Start on the hook — the first two seconds decide whether people stay.</p>
+          <p class="sec">Transcript around this clip · click a line to start there</p>
+          <div class="post" id="eCtx" style="max-height:280px;overflow:auto"></div>
+        </div>
+      </div>
+      <div data-pane="post" class="pane" hidden>
+        <div style="display:grid;gap:12px">
+          <div id="eScore" class="scorebox"></div>
+          <button class="go coachbtn" id="eCoach"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z"/></svg><span>Review this clip with AI</span></button>
+          <div id="eCoachOut" class="coach"></div>
+          <div class="post" id="ePost"></div>
+          <button id="eCopy">Copy title, caption and hashtags</button>
+          <div class="post" id="eWhy"></div>
+        </div>
+      </div>
+      <button class="applyall" id="eApplyAll">Apply this style to all clips</button>
+      <div class="exp" id="eExp" hidden><div class="bar"><i id="eExpBar"></i></div><p class="note" id="eExpTxt"></p></div>
+      <div id="eOut" hidden style="display:grid;gap:8px"><video id="eOutV" controls playsinline style="width:100%;border-radius:12px;background:#000"></video><button class="go" id="eSave">Save to device</button><p class="note" id="eSaveNote"></p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+/* ---- component set v2 ---- */
+.dd,.seg{position:relative}
+.dd-native{position:absolute!important;opacity:0;pointer-events:none;width:1px!important;height:1px;min-height:0!important;padding:0!important;border:0!important}
+.dd-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:10px;min-height:44px;padding:0 14px;font-weight:400;font-size:15px;text-align:left}
+.dd-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-chev{width:8px;height:8px;border:solid var(--soft);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .35s var(--ease);flex:none}
+.dd.open .dd-btn{border-color:var(--mint);box-shadow:0 0 0 4px color-mix(in srgb,var(--mint) 16%,transparent)}
+.dd.open .dd-chev{transform:translateY(2px) rotate(-135deg)}
+.dd-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;display:grid;gap:2px;box-shadow:0 24px 50px -18px #0004,0 2px 6px #0001;transform-origin:top center;opacity:0;visibility:hidden;transform:translateY(-6px) scale(.97);transition:opacity .22s var(--ease),transform .32s var(--ease),visibility 0s .32s;max-height:320px;overflow:auto;min-width:220px}
+.dd.up .dd-menu{top:auto;bottom:calc(100% + 6px);transform-origin:bottom center;transform:translateY(6px) scale(.97)}
+.dd.open .dd-menu{opacity:1;visibility:visible;transform:none;transition:opacity .22s var(--ease),transform .32s var(--ease),visibility 0s}
+.dd-item{border:0;border-radius:9px;background:none;min-height:40px;padding:7px 34px 7px 12px;text-align:left;display:grid;font-weight:400;font-size:14.5px;position:relative;opacity:0;transform:translateY(-4px)}
+.dd.open .dd-item{opacity:1;transform:none;transition:opacity .3s var(--ease) calc(var(--i)*30ms),transform .4s var(--ease) calc(var(--i)*30ms),background .15s}
+.dd-item:hover,.dd-item:focus{background:var(--bg);outline:none}
+.dd-item small{color:var(--soft);font-size:12.5px;line-height:1.35}
+.dd-item .dd-check{position:absolute;right:12px;top:50%;width:6px;height:11px;border:solid var(--mint);border-width:0 2px 2px 0;transform:translateY(-65%) rotate(45deg) scale(0);transition:transform .3s var(--ease)}
+.dd-item.on .dd-check{transform:translateY(-65%) rotate(45deg) scale(1)}
+.dd-item.on .dd-main{font-weight:600}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;min-height:44px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;min-height:36px;padding:0 6px;font-size:14px;color:var(--soft);position:relative;z-index:1;transition:color .3s}
+.seg button.on{color:var(--ink);font-weight:600}
+.seg-pill{position:absolute;top:3px;bottom:3px;border-radius:9px;background:var(--card);box-shadow:0 1px 3px #0002,0 0 0 1px var(--line);transition:left .45s var(--ease),width .45s var(--ease)}
+.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);animation:rip .65s var(--ease) forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.spark{position:fixed;width:2px;height:9px;border-radius:2px;background:var(--mint);pointer-events:none;z-index:400}
+button.arrow{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+button.arrow svg{transition:transform .45s var(--ease)}
+button.arrow:hover:not(:disabled) svg{transform:translateX(4px)}
+#eExport.arrow:hover:not(:disabled) svg{transform:translateY(2px)}
+.toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:500;display:grid;gap:8px;justify-items:center;pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px 16px 10px 12px;border-radius:999px;font-size:14px;box-shadow:0 18px 40px -16px #0006;animation:tin .5s var(--ease)}
+.toast i{width:18px;height:18px;border-radius:50%;background:var(--mint);position:relative;flex:none}
+.toast i::after{content:"";position:absolute;left:6.5px;top:4px;width:4px;height:8px;border:solid #03140b;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.toast.err i{background:#e5484d}
+.toast.out{animation:tout .4s var(--ease) forwards}
+@keyframes tin{from{opacity:0;transform:translateY(16px) scale(.92)}}
+@keyframes tout{to{opacity:0;transform:translateY(8px) scale(.96)}}
+.flipw{white-space:nowrap}#flipWord{display:inline-block}
+.thumb{transition:transform .5s var(--ease);transform-style:preserve-3d;will-change:transform}
+.thumb::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),#ffffff38,transparent 45%);opacity:0;transition:opacity .4s;mix-blend-mode:soft-light;z-index:3}
+.clip:hover .thumb::after{opacity:1}
+.rng{position:relative;display:block;padding-top:4px}
+.rng input{width:100%}
+.rng input::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--ink) var(--p),var(--line) var(--p))}
+.rng-b{position:absolute;top:-22px;transform:translateX(-50%) translateY(4px) scale(.85);background:var(--ink);color:var(--bg);font:600 11.5px Inter,sans-serif;padding:2px 7px;border-radius:6px;opacity:0;transition:opacity .2s,transform .3s var(--ease);pointer-events:none;font-variant-numeric:tabular-nums}
+.rng:hover .rng-b,.rng:focus-within .rng-b{opacity:1;transform:translateX(-50%)}
+.aurora{position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(600px circle at var(--ax,60%) var(--ay,40%),color-mix(in srgb,var(--mint) 13%,transparent),transparent 60%),radial-gradient(500px circle at calc(100% - var(--ax,60%)) calc(100% - var(--ay,40%)),color-mix(in srgb,#5b8cff 8%,transparent),transparent 60%)}
+#home{position:relative;isolation:isolate;overflow:hidden}
+.stage.on>span:nth-child(2){background:linear-gradient(90deg,var(--ink) 30%,var(--mint) 50%,var(--ink) 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.8s linear infinite}
+@keyframes shim{from{background-position:120% 0}to{background-position:-120% 0}}
+.tpls button{position:relative}
+.tpls button.on::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--a),transparent 0 60%,var(--mint) 80%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:beam 3s linear infinite;pointer-events:none}
+.score{cursor:help}
+.score::after{content:"Virality score";position:absolute;left:0;bottom:calc(100% + 8px);white-space:nowrap;background:var(--ink);color:var(--bg);font:500 12px Inter,sans-serif;padding:5px 9px;border-radius:7px;opacity:0;transform:translateY(4px);transition:all .3s var(--ease);pointer-events:none}
+.score:hover::after{opacity:1;transform:none}
+.side>.pane{animation:panein .45s var(--ease)}
+@keyframes panein{from{opacity:0;transform:translateY(8px)}}
+</style>
+
+<aside class="drawer" id="tDrawer" hidden aria-label="Transcript">
+  <div class="dhead"><h3>Transcript</h3><button id="tClose" aria-label="Close">✕</button></div>
+  <div class="dsearch"><input id="tSearch" placeholder="Search everything that was said"><small id="tCount"></small></div>
+  <p class="note" style="padding:0 20px">Highlight any passage to turn it into a clip. Underlined words are already in a clip.</p>
+  <div class="dbody" id="tBody"></div>
+  <div class="dfoot"><button class="go arrow" id="tMake" disabled><span>Select text to create a clip</span></button></div>
+</aside>
+<div class="modal" id="batch" hidden><div class="mcard"><div class="dhead"><h3 id="batchTitle">Exporting</h3><button id="batchClose" aria-label="Close">✕</button></div><p class="note">Rendering runs in real time, one clip after another. Keep this tab open.</p><div id="batchList" class="blist"></div></div></div>
+<div class="modal" id="aiModal" hidden><div class="mcard"><div class="dhead"><h3>AI for clip picking</h3><button id="aiClose" aria-label="Close">✕</button></div>
+  <div style="display:grid;gap:12px;padding:0 20px">
+    <p class="note">Clipmint works offline, but an AI model picks much better clips, scores them, and powers the AI coach and translation. Groq and Gemini have free tiers. Your key stays in this browser and is sent only to the provider you pick.</p>
+    <label>Provider<select id="aiProv" data-ui="native"></select></label>
+    <div id="aiKeyRow" style="display:grid;gap:8px"><label>API key<input id="aiKey" type="password" autocomplete="off" placeholder="Paste your key"></label>
+      <div class="frow"><button id="aiTest">Connect</button><a id="aiLink" target="_blank" rel="noopener" class="note"></a></div>
+      <label>Model<select id="aiModel" data-ui="native"></select></label></div>
+    <p class="note" id="aiNote"></p>
+    <button class="go" id="aiSave">Save</button>
+  </div></div></div>
+<div class="modal" id="keys" hidden><div class="mcard"><div class="dhead"><h3>Keyboard shortcuts</h3><button id="keysClose" aria-label="Close">✕</button></div>
+  <div class="klist"><span><kbd>Space</kbd>Play / pause</span><span><kbd>J</kbd><kbd>L</kbd>Back / forward 2s</span><span><kbd>←</kbd><kbd>→</kbd>Step one frame</span><span><kbd>K</kbd>Stop</span><span><kbd>I</kbd><kbd>O</kbd>Set start / end here</span><span><kbd>E</kbd>Export</span><span><kbd>?</kbd>This panel</span><span><kbd>Esc</kbd>Close panels</span></div>
+</div></div>
+<style>
+.ract{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ract button{display:inline-flex;gap:8px;align-items:center;font-size:14px}
+.ract .sort{margin:0}
+.frp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:-10px 0 22px;display:grid;gap:10px;animation:panein .4s var(--ease)}
+.frrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+.frow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.frow input{flex:1}
+.trow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+#keysOpen{width:44px;padding:0;font-weight:600}
+.coachbtn{display:flex;gap:10px;align-items:center;justify-content:center;min-height:50px}
+.coachbtn.loading{background:linear-gradient(90deg,var(--ink) 30%,#2a4a3c 50%,var(--ink) 70%);background-size:220% 100%;animation:shim 1.4s linear infinite}
+.coach{display:grid;gap:10px}.coach:empty{display:none}
+.tips{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;font-size:13.5px;padding:0 14px;text-align:left}
+.chip:hover{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 8%,var(--card))}
+.pcopy{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.pcopy p{margin:6px 0 0;white-space:pre-wrap}
+.phead{display:flex;justify-content:space-between;align-items:center}
+.mini{min-height:30px;padding:0 12px;font-size:12.5px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);z-index:90;background:var(--card);border-left:1px solid var(--line);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;box-shadow:-30px 0 80px -30px #0005;transform:translateX(102%);transition:transform .45s var(--ease)}
+.drawer.show{transform:none}
+.dhead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px}
+.dhead h3{font-size:20px;font-weight:500}
+.dhead button{width:40px;padding:0}
+.dsearch{padding:0 20px 10px;display:grid;gap:4px}.dsearch small{color:var(--soft);font-size:12.5px}
+.dbody{overflow:auto;padding:4px 20px 20px;font-size:15px;line-height:1.75}
+.tseg{margin:0 0 10px}.tseg small{color:var(--soft);font-variant-numeric:tabular-nums;margin-right:8px;font-size:12px}
+.tw.inclip{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--mint) 60%,transparent);text-underline-offset:4px;text-decoration-thickness:2px}
+.tw.hit{background:color-mix(in srgb,#ffd600 45%,transparent);border-radius:3px}
+.dbody ::selection{background:color-mix(in srgb,var(--mint) 35%,transparent)}
+.dfoot{padding:14px 20px;border-top:1px solid var(--line)}.dfoot button{width:100%;min-height:50px}
+.modal{position:fixed;inset:0;z-index:95;background:#0e100f66;backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px;animation:fadein .3s var(--ease)}
+.mcard{background:var(--card);border-radius:20px;width:min(520px,100%);max-height:80vh;overflow:auto;padding:0 0 18px;box-shadow:0 40px 100px -30px #0007;animation:tin .45s var(--ease)}
+.mcard>.note{padding:0 20px 10px}
+.blist{display:grid;padding:0 20px}
+.brow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.brow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow em{font-style:normal;color:var(--soft);font-size:13px;flex:none}
+.brow.on em{background:linear-gradient(90deg,var(--soft) 30%,var(--mint) 50%,var(--soft) 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.6s linear infinite}
+.klist{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:4px 20px 6px;font-size:14px}
+.klist span{display:flex;gap:6px;align-items:center}
+kbd{font:600 12px Inter,sans-serif;min-width:26px;height:26px;padding:0 7px;display:inline-grid;place-items:center;border:1px solid var(--line);border-bottom-width:2px;border-radius:7px;background:var(--bg);margin-right:4px}
+@media(max-width:700px){.frrow{grid-template-columns:1fr}.klist{grid-template-columns:1fr}.ract{margin-left:0}}
+</style>
+<style>
+.stage2{grid-template-rows:minmax(0,1fr) auto auto}
+.tlwrap{background:#151816;border:1px solid #ffffff14;border-radius:14px;overflow:hidden;color:#cfd6d1}
+.tlbar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #ffffff10;flex-wrap:wrap}
+.tlbar button{min-height:32px;padding:0 10px;font-size:13px;background:#ffffff0d;border-color:#ffffff1a;color:#e8ece9;display:inline-flex;gap:6px;align-items:center}
+.tlbar button:hover:not(:disabled){background:#ffffff1f}
+.tlbar .sep{width:1px;height:20px;background:#ffffff1a;margin:0 4px}.tlbar .grow{flex:1}
+.tlbar .lbl{font-size:12px;color:#8f9a93}
+.tlbar input[type=range]{width:100px;min-height:24px}
+.tlbar input[type=range]::-webkit-slider-runnable-track{background:#ffffff26}
+.tlbar input[type=range]::-webkit-slider-thumb{background:#fff;border-color:#151816;box-shadow:0 0 0 1px #fff}
+.segtools{display:flex;align-items:center;gap:6px;transition:opacity .3s}.segtools.off{opacity:.35;pointer-events:none}
+.spd2{display:flex;background:#ffffff0a;border-radius:999px;padding:2px}
+.spd2 button{min-height:26px;padding:0 8px;font-size:12px;border:0;background:none}
+.spd2 button.on{background:#12b76a;color:#03140b}
+.tl{overflow-x:auto;overflow-y:auto;max-height:230px;position:relative;scrollbar-width:thin}
+.tlin{position:relative;padding:0 0 8px;min-width:100%}
+.tlruler{position:relative;height:22px;cursor:col-resize;border-bottom:1px solid #ffffff10}
+.tlruler span{position:absolute;top:4px;font-size:10.5px;color:#7f8a83;transform:translateX(-50%);font-variant-numeric:tabular-nums;pointer-events:none}
+.tlruler span::after{content:"";position:absolute;left:50%;top:14px;width:1px;height:4px;background:#ffffff30}
+.tltrack{position:relative;margin-top:6px}
+.tltrack.vid{height:58px}.tltrack.cap{height:20px}.tltrack.fx{height:10px}
+.tseg2{position:absolute;top:0;height:58px;border-radius:9px;overflow:hidden;background:#2a312d;border:2px solid transparent;cursor:pointer;transition:border-color .2s}
+.tseg2 img{position:absolute;top:0;height:54px;pointer-events:none;opacity:.9}
+.tseg2.on{border-color:#12b76a;box-shadow:0 0 0 3px #12b76a33}
+.tseg2 em{position:absolute;bottom:4px;font-style:normal;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#0e100fcc;color:#fff}
+.tseg2 em.spd{left:14px;color:#7dffb2}.tseg2 em.vol{right:14px}
+.tseg2 .h,.tov .h{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;background:#ffffff26;opacity:0;transition:opacity .2s}
+.tseg2 .h.l,.tov .h.l{left:0}.tseg2 .h.r,.tov .h.r{right:0}
+.tseg2:hover .h,.tseg2.on .h,.tov:hover .h,.tov.on .h{opacity:1}
+.tcap{position:absolute;top:0;height:20px;border-radius:5px;background:#ffd60026;color:#ffe680;font-size:10.5px;line-height:20px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.tov{position:absolute;height:20px;border-radius:6px;background:#3b5bff40;border:1px solid #6f8bff80;color:#dfe5ff;font-size:11px;line-height:18px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab}
+.tov.t-broll{background:#ff6a3d40;border-color:#ff8a6680;color:#ffe2d8}
+.tov.t-sticker{background:#ffd60030;border-color:#ffd60080}
+.tov.on{outline:2px solid #12b76a;outline-offset:1px}
+.fxdot{position:absolute;top:1px;width:8px;height:8px;border-radius:50%;background:#ff4fa3;transform:translateX(-50%)}
+.fxdot.zoomcut{background:#7dffb2}.fxdot.emoji{background:#ffd600}
+.tlph{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none;box-shadow:0 0 8px #fff8}
+.tlph::before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top:8px solid #fff}
+.addgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.addgrid button{min-height:40px;font-size:13px;padding:0 8px;border-radius:10px}
+.addgrid .wide2{grid-column:1/-1}
+.addgrid.emo{grid-template-columns:repeat(6,minmax(0,1fr))}.addgrid.emo button{font-size:20px;padding:0}
+.ovlist{display:grid;gap:4px}
+.ovrow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:13.5px}
+.ovrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ovrow small{color:var(--soft);font-variant-numeric:tabular-nums}
+.ovrow.on{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 7%,var(--card))}
+.ovprops{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px;animation:panein .35s var(--ease)}
+.looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.looks button{padding:0;border-radius:10px;overflow:hidden;display:grid;font-size:11.5px;min-height:0;border:2px solid transparent;background:var(--bg)}
+.looks canvas{width:100%;height:auto;display:block}.looks span{padding:4px 0 5px}
+.looks button.on{border-color:var(--mint)}
+.tabs{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-height:43px;flex:none}.tabs button{font-size:12.5px;padding:0 6px;flex:none;min-width:52px}
+@media(max-width:900px){.tlbar .lbl{display:none}}
+</style>
+<style>
+.scorebox{display:grid;gap:8px}
+.sc-head{display:flex;gap:14px;align-items:center}
+.sc-big{font:300 54px/1 "Inter Tight",sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.sc-head b{display:block;font:600 16px "Inter Tight",sans-serif}.sc-head small{color:var(--soft);font-size:12.5px;line-height:1.4;display:block}
+.sc-caps{margin:0;padding:10px 12px 10px 28px;background:color-mix(in srgb,#f5b83d 12%,transparent);border-radius:10px;font-size:13px;display:grid;gap:4px}
+.sc-f{border-bottom:1px solid var(--line)}
+.sc-f summary{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 28px 34px;gap:10px;align-items:center;padding:8px 0;cursor:pointer;font-size:13.5px;list-style:none}
+.sc-f summary::-webkit-details-marker{display:none}
+.sc-f summary i{height:5px;border-radius:5px;background:var(--line);overflow:hidden}.sc-f summary u{display:block;height:100%;border-radius:5px}
+.sc-f summary b{text-align:right;font-variant-numeric:tabular-nums}.sc-f summary small{color:var(--soft);font-size:11.5px;text-align:right}
+.sc-f ul,.sc-ev{margin:0 0 10px;padding-left:4px;list-style:none;font-size:13px;display:grid;gap:3px;color:var(--soft)}
+.sc-f li.pos{color:var(--mintS)}.sc-f li.neg,.sc-ev li.neg{color:#d9503f}
+.sc-ev li{line-height:1.45}.sc-ev b{color:var(--ink)}
+.sc-trend{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sc-trend small{color:var(--soft);font-size:12.5px}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line);text-transform:capitalize}
+.tag.rising{background:color-mix(in srgb,var(--mint) 18%,transparent);border-color:transparent}.tag.falling{background:#e5484d1f;border-color:transparent}
+.sc-cmp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:3px}
+.sc-cmp a,.sc-cmp>b{font-weight:600;font-size:14px;color:var(--ink)}.sc-cmp small{color:var(--soft);font-size:12px}.sc-cmp p{margin:2px 0 0;font-size:13px}
+.shim2{background:linear-gradient(90deg,var(--soft) 30%,var(--mint) 50%,var(--soft) 70%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 1.6s linear infinite}
+</style>
+<video id="vA" muted playsinline preload="auto" hidden></video>
+<video id="vP" playsinline preload="auto" hidden></video>
+
+<script src="packs.js"></script>
+<script src="vendor/mp4box.min.js"></script>
+<script src="longaudio.js"></script>
+<script src="face/face_detection.js"></script>
+<script src="app.js"></script>
+<script src="ui.js"></script>
+<script src="pwa.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#drop input,#drop select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+  <script src="mobile-bridge.js"></script>
+</body>
+</html>
