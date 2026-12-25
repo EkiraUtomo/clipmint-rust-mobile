@@ -42,7 +42,7 @@ if "youtubedl-android" not in gradle:
         count=1,
     )
 
-gradle = re.sub(r"minSdk\s*=\s*(?:2[0-3]|1\d|\d)", "minSdk = 24", gradle)
+gradle = re.sub(r"minSdk\s*=\s*(\d+)", lambda m: "minSdk = 24" if int(m.group(1)) < 24 else m.group(0), gradle)
 
 with open(APP_GRADLE, "w", encoding="utf-8") as f:
     f.write(gradle)
